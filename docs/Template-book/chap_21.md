@@ -47,6 +47,12 @@ RUN mkdir -p /data && chown appuser:appuser /data
 VOLUME /data
 ```
 
+> **Écart assumé (29 novembre 2026, demande du projet wavora) : stockage, dépendances métier, mémoire du worker.** Trois manques sont apparus avec la première application qui traite de gros fichiers (audio).
+>
+> - **`VOLUME /data` ne suffit pas.** Sans volume nommé dans `docker-compose.yml`, chaque conteneur reçoit son propre volume anonyme : un fichier déposé par le backend reste invisible du worker, et sa survie à un redéploiement n'est pas garantie. Le réglage `project.data_volume: true` (réponses copier) monte un volume **nommé** `app_data` sur `/data`, partagé par le backend et le worker. Il est sauvegardé chaque nuit comme tout volume nommé du projet (Chap 23). Il reste opt-in : un projet sans fichiers n'en a pas besoin.
+> - **Les dépendances métier n'avaient pas de place.** `requirements.txt` et le `Dockerfile` sont châssis, donc réécrits par `copier update`. Deux fichiers appartenant au projet, créés vides puis jamais réécrits, les complètent : `requirements.domain.txt`, installé dans la même passe `pip` que celles du châssis (un conflit de versions échoue au build, pas en production), et `apt.domain.txt`, une liste de paquets Debian (ex. `ffmpeg`) installée seulement si elle n'est pas vide. Chaque nom y est validé : une ligne qui n'est pas un nom de paquet fait échouer le build au lieu d'être passée au shell. Le châssis lui-même n'ajoute toujours aucune couche `apt`.
+> - **Le worker pouvait affamer le serveur.** La RAM du VPS est partagée par toute la flotte. Le conteneur worker est plafonné (`mem_limit`, 1 Go par défaut, réglable par `project.worker_memory`), sans swap (`memswap_limit` égal) : au-delà, seul le worker est tué puis relancé, jamais le PostgreSQL partagé ni un autre projet.
+
 ## Serveur de Production : Gunicorn + Uvicorn
 
 En développement, nous utilisons `uvicorn --reload`. En production, **Gunicorn** orchestre plusieurs "workers" Uvicorn. Cela permet de traiter plusieurs requêtes simultanément et de redémarrer automatiquement un worker s'il échoue.

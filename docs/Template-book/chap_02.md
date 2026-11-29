@@ -69,6 +69,8 @@ Aucun de ces modules n'est un prérequis d'un autre, à une exception near : cer
 > `MODULES.md`/`AGENTS.md` de chaque projet généré, pas dans ce livre : pas
 > assez de matière pour un chapitre dédié, contrairement aux autres modules
 > du tableau.
+>
+> **Écart assumé (29 novembre 2026, demande wavora) : le worker sert aussi de file de jobs.** Avec un intervalle court (`WORKER_INTERVAL_SECONDS` ≈ 10 s), un audit par cycle produisait environ 8 600 lignes `WorkerRun` par jour. Un cycle qui renvoie explicitement `False` (« rien à traiter ») n'est plus enregistré ; tout autre retour l'est, ce qui garde les cycles existants inchangés. Les exécutions terminées de plus de `WORKER_RUN_RETENTION_DAYS` jours (30 par défaut) sont purgées, au plus une fois par heure. Un seul conteneur worker par projet : le traitement reste séquentiel.
 
 > **Round leads — accès admin-projet sans dupliquer la donnée.** Motivé par
 > une vraie question : l'admin d'un projet ordinaire (ex. cryptokilla) ne

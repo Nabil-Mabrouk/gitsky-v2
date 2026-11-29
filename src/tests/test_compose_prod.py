@@ -477,3 +477,53 @@ def test_migrate_reads_env_local_like_backend_and_worker():
     env_files = compose["services"]["migrate"]["env_file"]
     assert ".env" in env_files
     assert {"path": ".env.local", "required": False} in env_files
+
+
+# --- Stockage de fichiers et plafond mémoire du worker (wavora, 2026-11-29) --
+
+
+def _compose_with(project: dict, modules: dict) -> dict:
+    with projet_genere("pain-scraper", project={"name": "pain-scraper", **project},
+                       modules=modules) as dst:
+        return yaml.safe_load((dst / "docker-compose.yml").read_text(encoding="utf-8"))
+
+
+def test_data_volume_is_opt_in():
+    compose = _compose_with({}, {"worker": True})
+    assert "app_data" not in compose["volumes"]
+    assert "volumes" not in compose["services"]["backend"]
+    assert "volumes" not in compose["services"]["worker"]
+
+
+def test_data_volume_is_named_and_shared_by_backend_and_worker():
+    compose = _compose_with({"data_volume": True}, {"worker": True})
+    # Volume NOMMÉ (jamais anonyme) : persistant entre déploiements, et
+    # archivé chaque nuit par backup-fleet.sh (tous les volumes nommés du
+    # projet, sauf *_db_data).
+    assert "app_data" in compose["volumes"]
+    assert "app_data:/data" in compose["services"]["backend"]["volumes"]
+    assert "app_data:/data" in compose["services"]["worker"]["volumes"]
+    # La migration n'en a pas besoin.
+    assert "volumes" not in compose["services"]["migrate"]
+
+
+def test_data_volume_coexists_with_fleet_mounts():
+    compose = _compose_with({"data_volume": True}, {"fleet": True})
+    mounts = compose["services"]["backend"]["volumes"]
+    assert "app_data:/data" in mounts
+    assert any("/opt/gitsky/projects" in m for m in mounts)
+
+
+def test_worker_memory_defaults_to_1g_without_swap():
+    worker = _compose_with({}, {"worker": True})["services"]["worker"]
+    assert worker["mem_limit"] == "1g"
+    assert worker["memswap_limit"] == "1g"
+
+
+def test_worker_memory_is_configurable_and_validated():
+    worker = _compose_with({"worker_memory": "1536m"}, {"worker": True})["services"]["worker"]
+    assert worker["mem_limit"] == "1536m"
+    assert worker["memswap_limit"] == "1536m"
+    import pytest
+    with pytest.raises(Exception, match="worker_memory"):
+        _compose_with({"worker_memory": "1.5 Go; rm"}, {"worker": True})

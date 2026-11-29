@@ -204,3 +204,87 @@ def test_recover_interrupted_runs_leaves_terminal_statuses_untouched():
             return run.status
 
     assert asyncio.run(_check()) == "success"
+
+
+# --- Worker utilisé comme file de jobs (demande wavora C3, 2026-11-29) -----
+
+from datetime import timedelta  # noqa: E402
+
+from sqlalchemy import func, select  # noqa: E402
+
+from app.modules.worker.runner import purge_old_runs, run_once  # noqa: E402
+
+
+async def _count_runs() -> int:
+    async with TestingSession() as db:
+        return (await db.execute(select(func.count()).select_from(WorkerRun))).scalar_one()
+
+
+def test_cycle_returning_false_leaves_no_audit_row():
+    async def idle_cycle(db, stop):
+        return False
+
+    before = asyncio.run(_count_runs())
+    status = asyncio.run(run_once(TestingSession, idle_cycle, asyncio.Event()))
+    assert status == "idle"
+    assert asyncio.run(_count_runs()) == before
+
+
+def test_cycle_returning_none_or_true_is_still_audited_as_success():
+    # Compatibilité : les cycles existants ne renvoient rien (None).
+    async def legacy_cycle(db, stop):
+        return None
+
+    async def busy_cycle(db, stop):
+        return True
+
+    before = asyncio.run(_count_runs())
+    assert asyncio.run(run_once(TestingSession, legacy_cycle, asyncio.Event())) == "success"
+    assert asyncio.run(run_once(TestingSession, busy_cycle, asyncio.Event())) == "success"
+    assert asyncio.run(_count_runs()) == before + 2
+
+
+def test_failing_cycle_is_audited_with_its_error():
+    async def broken_cycle(db, stop):
+        raise RuntimeError("analyse impossible")
+
+    assert asyncio.run(run_once(TestingSession, broken_cycle, asyncio.Event())) == "failed"
+
+    async def _last() -> WorkerRun:
+        async with TestingSession() as db:
+            return (await db.execute(select(WorkerRun).order_by(WorkerRun.id.desc()))).scalars().first()
+
+    last = asyncio.run(_last())
+    assert last.status == "failed"
+    assert "analyse impossible" in last.error
+
+
+def test_purge_removes_only_old_finished_runs():
+    now = datetime.now(timezone.utc)
+
+    async def _seed() -> dict:
+        async with TestingSession() as db:
+            rows = {
+                "old_success": WorkerRun(status="success", started_at=now - timedelta(days=40)),
+                "old_failed": WorkerRun(status="failed", started_at=now - timedelta(days=40)),
+                "old_running": WorkerRun(status="running", started_at=now - timedelta(days=40)),
+                "recent": WorkerRun(status="success", started_at=now - timedelta(days=2)),
+            }
+            db.add_all(rows.values())
+            await db.commit()
+            return {k: v.id for k, v in rows.items()}
+
+    ids = asyncio.run(_seed())
+    purged = asyncio.run(purge_old_runs(TestingSession, 30, now=now))
+    assert purged >= 2
+
+    async def _exists(run_id: int) -> bool:
+        async with TestingSession() as db:
+            return await db.get(WorkerRun, run_id) is not None
+
+    assert not asyncio.run(_exists(ids["old_success"]))
+    assert not asyncio.run(_exists(ids["old_failed"]))
+    # Une exécution « running » n'est jamais purgée : c'est recovery.py qui
+    # la requalifie au boot.
+    assert asyncio.run(_exists(ids["old_running"]))
+    assert asyncio.run(_exists(ids["recent"]))

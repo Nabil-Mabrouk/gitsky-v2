@@ -1165,6 +1165,14 @@ journée ne reprenne sur la flotte.
 >
 > Limite connue : le test de restauration mensuel ne vérifie encore que les
 > dumps, pas les archives de volumes.
+>
+> Depuis le 29 novembre 2026, le volume de fichiers d'un projet a un nom fixe :
+> `<projet>_app_data`, monté sur `/data` quand `project.data_volume` est activé
+> (Chap 21). Il est couvert par cette même boucle, sans réglage. Seconde limite
+> connue : l'archive est complète chaque nuit. Pour un projet qui stocke des
+> dizaines de Go (audio, vidéo), sept archives complètes ne tiennent plus sur le
+> disque : une sauvegarde incrémentale (type `restic`) devra remplacer `tar`
+> avant d'atteindre ces volumes.
 
 > **Écart assumé : la copie hors serveur passe par `rclone`, chiffrée.** Le
 > même audit a montré que `/backups` était sur le disque même des projets, sans

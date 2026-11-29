@@ -97,7 +97,13 @@ def test_healthcheck_uses_python_not_an_extra_package():
     # image plus légère, build sans dépendance réseau supplémentaire.
     body = _render()
     assert "urllib.request" in body
-    assert "apt-get" not in _directives(body)
+    directives = _directives(body)
+    assert "curl" not in directives
+    # Depuis wavora C2 (2026-11-29), apt-get n'apparaît QUE dans le bloc des
+    # paquets métier du projet (apt.domain.txt), exécuté seulement si la liste
+    # n'est pas vide : le châssis lui-même n'ajoute toujours aucune couche apt.
+    outside = directives.replace(_apt_block(directives), "")
+    assert "apt-get" not in outside
 
 
 def test_appuser_has_a_writable_data_dir_while_code_stays_readonly():
@@ -179,3 +185,86 @@ def test_dockerignore_keeps_secrets_and_frontend_out_of_the_image():
         )
         # Le COPY . . du Dockerfile embarquerait sinon tout le contexte.
         assert {".env", ".git", "frontend", "node_modules"} <= ignored
+
+
+# --- Dépendances métier du projet (demande wavora C2, 2026-11-29) ---------
+
+
+def test_builder_installs_domain_python_requirements_with_the_chassis_ones():
+    body = _directives(_render())
+    builder = body.split("AS production", 1)[0]
+    assert "COPY requirements.txt requirements.domain.txt ./" in builder
+    # Même passe pip : un conflit de versions échoue au build.
+    assert "-r requirements.txt -r requirements.domain.txt" in builder
+
+
+def test_domain_dependency_files_are_scaffolded_and_kept_on_update():
+    with projet_genere("pain-scraper") as dst:
+        for name in ("requirements.domain.txt", "apt.domain.txt"):
+            lines = (dst / name).read_text(encoding="utf-8").splitlines()
+            # Créés « vides » : uniquement des commentaires, rien d'installé.
+            assert lines and all(line.startswith("#") for line in lines), name
+    copier_yml = (GENERATOR / "copier.yml").read_text(encoding="utf-8")
+    skip = copier_yml.split("_skip_if_exists:", 1)[1].split("\n\n", 1)[0]
+    assert '"requirements.domain.txt"' in skip
+    assert '"apt.domain.txt"' in skip
+
+
+def _apt_block(body: str) -> str:
+    """Le RUN d'installation apt du stage production, tel qu'écrit."""
+    production = body.split("AS production", 1)[1]
+    run = production.split("COPY apt.domain.txt /tmp/apt.domain.txt", 1)[1]
+    return run.split("RUN ", 1)[1].split("\n\n", 1)[0]
+
+
+def _apt_snippet(body: str) -> str:
+    """Le même RUN, en shell exécutable : bash lit les continuations « \\ »."""
+    return _apt_block(body)
+
+
+def _run_apt(tmp_path, content: str):
+    import os
+    import shutil
+    import subprocess
+
+    bash = shutil.which("bash")
+    if not bash:
+        import pytest
+        pytest.skip("bash requis")
+    fakebin = tmp_path / "bin"
+    fakebin.mkdir()
+    log = tmp_path / "apt.log"
+    (fakebin / "apt-get").write_text(
+        f'#!/usr/bin/env bash\necho "$@" >> "{log.as_posix()}"\n', encoding="utf-8", newline=""
+    )
+    (fakebin / "apt-get").chmod(0o755)
+    listing = tmp_path / "apt.domain.txt"
+    listing.write_bytes(content.encode("utf-8"))
+    script = _apt_snippet(_directives(_render())).replace("/tmp/apt.domain.txt", listing.as_posix())
+    # rm et rm -rf /var/lib/apt/lists ne doivent pas toucher la machine de test.
+    script = script.replace("rm -rf /var/lib/apt/lists/*", "true")
+    env = dict(os.environ)
+    env["PATH"] = str(fakebin) + os.pathsep + env["PATH"]
+    r = subprocess.run([bash, "-c", script], capture_output=True, text=True, env=env)
+    calls = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+    return r, calls
+
+
+def test_empty_apt_list_installs_nothing(tmp_path):
+    r, calls = _run_apt(tmp_path, "# commentaire seul\n\n")
+    assert r.returncode == 0, r.stderr
+    assert calls == []
+
+
+def test_apt_list_installs_named_packages_even_with_crlf_and_comments(tmp_path):
+    r, calls = _run_apt(tmp_path, "# audio\r\nffmpeg\r\n  libsndfile1  # lecture WAV\r\n")
+    assert r.returncode == 0, r.stderr
+    assert calls[0] == "update"
+    assert calls[1] == "install -y --no-install-recommends ffmpeg libsndfile1"
+
+
+def test_apt_list_rejects_anything_but_package_names(tmp_path):
+    r, calls = _run_apt(tmp_path, "ffmpeg;curl evil.sh|sh\n")
+    assert r.returncode != 0
+    assert "nom de paquet invalide" in r.stderr
+    assert calls == []
