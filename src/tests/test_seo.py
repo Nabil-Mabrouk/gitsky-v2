@@ -156,3 +156,74 @@ def test_no_hreflang_when_single_language_even_if_i18n_flag_on():
     seo.settings.supported_languages = ["fr"]
     body = client.get("/sitemap.xml").text
     assert "hreflang" not in body
+
+
+# --- Audit SEO (2026-12-07) : hôte API, pages privées, pages du projet -------
+
+import sys  # noqa: E402
+import types  # noqa: E402
+
+
+def test_robots_on_api_host_disallows_everything():
+    # Le même backend sert désormais robots.txt pour le domaine public ET pour
+    # api.<domaine> : ce dernier ne doit jamais être indexé (JSON, /health).
+    _reset_flags()
+    r = client.get("/robots.txt", headers={"host": "api.mon-projet.com"})
+    assert r.status_code == 200
+    lines = r.text.splitlines()
+    assert "Disallow: /" in lines
+    assert "Allow: /" not in lines
+    assert "Sitemap:" not in r.text
+
+
+def test_robots_on_public_host_blocks_private_pages():
+    _reset_flags()
+    r = client.get("/robots.txt", headers={"host": "mon-projet.com"})
+    for path in ("/api/", "/admin", "/login", "/account", "/change-password",
+                 "/forgot-password", "/reset-password", "/invite"):
+        assert f"Disallow: {path}" in r.text, path
+    assert "Disallow: /\n" not in r.text
+
+
+def _install_domain_seo(fn) -> None:
+    module = types.ModuleType("app.domain.seo")
+    module.public_paths = fn
+    sys.modules["app.domain.seo"] = module
+
+
+def _remove_domain_seo() -> None:
+    sys.modules.pop("app.domain.seo", None)
+
+
+def test_sitemap_includes_public_paths_declared_by_the_project():
+    _reset_flags()
+
+    async def public_paths(db):
+        return ["/radio", "/chart", ("/artists/abc", "2026-12-01"), "https://ailleurs.com/x", "pas-un-chemin"]
+
+    _install_domain_seo(public_paths)
+    try:
+        r = client.get("/sitemap.xml")
+    finally:
+        _remove_domain_seo()
+    locs = _locs(r.text)
+    assert {"https://mon-projet.com/", "https://mon-projet.com/radio",
+            "https://mon-projet.com/chart", "https://mon-projet.com/artists/abc"} <= locs
+    # Seuls des chemins relatifs du site sont acceptés.
+    assert not any("ailleurs.com" in loc or "pas-un-chemin" in loc for loc in locs)
+    assert "<lastmod>2026-12-01</lastmod>" in r.text
+
+
+def test_sitemap_survives_a_broken_project_hook():
+    _reset_flags()
+
+    async def public_paths(db):
+        raise RuntimeError("bug du projet")
+
+    _install_domain_seo(public_paths)
+    try:
+        r = client.get("/sitemap.xml")
+    finally:
+        _remove_domain_seo()
+    assert r.status_code == 200
+    assert _locs(r.text) == {"https://mon-projet.com/"}

@@ -527,3 +527,18 @@ def test_worker_memory_is_configurable_and_validated():
     import pytest
     with pytest.raises(Exception, match="worker_memory"):
         _compose_with({"worker_memory": "1.5 Go; rm"}, {"worker": True})
+
+
+def test_robots_and_sitemap_are_served_by_the_backend_on_the_public_domain():
+    # Audit SEO (2026-12-07) : sans ce routeur, f-ynd.com/robots.txt renvoyait
+    # la page d'accueil en HTML (fallback SPA de `serve`) et aucun moteur ne
+    # trouvait le sitemap, servi seulement sur api.<domaine>.
+    labels = _compose()["services"]["backend"]["labels"]
+    rule = next(lab for lab in labels if "routers.seo-pain-scraper.rule=" in lab)
+    assert "Host(`pain-scraper.mystudio.com`)" in rule  # domaine PUBLIC, pas api.
+    assert "Path(`/robots.txt`)" in rule
+    assert "Path(`/sitemap.xml`)" in rule
+    assert "traefik.http.routers.seo-pain-scraper.service=backend-pain-scraper" in labels
+    # Doit primer sur le routeur frontend Host(`<domaine>`).
+    assert "traefik.http.routers.seo-pain-scraper.priority=100" in labels
+    assert "traefik.http.routers.seo-pain-scraper.tls.certresolver=letsencrypt" in labels

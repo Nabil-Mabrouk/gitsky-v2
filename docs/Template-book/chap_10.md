@@ -6,6 +6,15 @@ Le SEO fait partie du **core** de GitSky, au même titre que `auth` (Chap 7) —
 
 Ce chapitre couvre les patterns SEO à intégrer dans une application Single Page React : balises meta dynamiques, sitemap généré côté backend, données structurées Schema.org, et intégration avec le module `i18n` (Chap 8) lorsqu'il est activé.
 
+> **Écart assumé (audit SEO du 7 décembre 2026).** Les projets de la flotte étaient très mal indexés. L'audit a montré que le socle décrit dans ce chapitre n'avait été que **partiellement** implémenté, et qu'un défaut de routage le rendait inopérant :
+>
+> - **`robots.txt` et `sitemap.xml` étaient introuvables.** Le backend les génère, mais seul `api.<domaine>` l'atteignait. Sur le domaine public, le serveur de la SPA renvoyait la page d'accueil en HTML pour ces deux adresses. Un routeur Traefik dédié les envoie désormais au backend, et `api.<domaine>` répond `Disallow: /` (il ne doit jamais être indexé).
+> - **Le composant `SEO` n'existait pas.** Il est livré, **sans `react-helmet-async`** : quelques balises se gèrent sans dépendance, en modifiant celles d'`index.html` au lieu d'en ajouter. `SeoDefaults`, monté dans `main.tsx`, remet à chaque navigation le titre et la description du site, la `canonical` de la page et l'Open Graph, et pose `noindex` sur les pages privées (`/admin`, `/login`, `/account`, `/change-password`, `/forgot-password`, `/reset-password`, `/invite`, même liste que le `robots.txt`). Une page précise les siens avec `<SEO title description image noindex />`.
+> - **Le HTML de base était vide de sens** : `<title>` égal au nom technique du projet, ni description ni Open Graph. Or Bing, les autres moteurs et les aperçus de partage n'exécutent pas le JavaScript. Les réponses `project.title`, `project.tagline`, `project.description`, `project.og_image` et `project.lang` (langue de `<html lang>`, qui était figée à `fr` même pour un site en anglais) alimentent désormais `index.html`. Pas de `canonical` dans ce fichier : elle vaudrait pour toutes les pages de la SPA.
+> - **Le sitemap ne listait que l'accueil.** Un point d'extension appartenant au projet, `app/domain/seo.py` (`public_paths(db)`), y ajoute ses pages publiques. En cas d'erreur, il est ignoré : le sitemap répond toujours.
+>
+> **Pas encore livré** (à faire, dans cet ordre) : le pré-rendu des pages publiques au build, pour que le HTML brut contienne le texte ; les données structurées JSON-LD (§ ci-dessous) ; les balises `hreflang` dans la page. Limite connue : en mode i18n à plusieurs langues, le sitemap liste des URL préfixées (`/en/...`) que le routeur du frontend ne sert pas encore. Ne pas activer plusieurs langues avant de l'avoir corrigé.
+
 ## Gestion Dynamique des Meta Tags
 
 Contrairement aux frameworks comme Next.js qui gèrent les meta tags côté serveur, une application React nécessite une bibliothèque tierce pour modifier les balises `<head>`. GitSky utilise `react-helmet-async`.
