@@ -64,6 +64,21 @@ model_list:
     model_info:
       input_cost_per_token: 0.00000132
       output_cost_per_token: 0.00000396
+  # Synthèse vocale ElevenLabs (round mago, 2026-12-08) : narration des mains.
+  # LiteLLM route /v1/audio/speech (format OpenAI) vers ElevenLabs ; `voice`
+  # accepte un voice_id ElevenLabs tel quel (ou un nom OpenAI, ex. alloy ->
+  # Rachel). Clé dans le .env des services partagés, jamais dans un projet.
+  # model_info explicite : le tarif des TTS n'est pas garanti dans la cost map
+  # de LiteLLM ; sans lui, un appel coûterait 0 et le budget du jeton ne
+  # bloquerait rien. 0,30 $ / 1 000 caractères = MAJORANT (tarifs publics
+  # ElevenLabs, à ajuster au forfait réel) : la dépense comptée est surestimée.
+  - model_name: elevenlabs-multilingual-v2
+    litellm_params:
+      model: elevenlabs/eleven_multilingual_v2
+      api_key: os.environ/ELEVENLABS_API_KEY
+    model_info:
+      mode: audio_speech
+      input_cost_per_character: 0.0003
 
 # Chap 18 §4 — absent jusqu'au 2026-11-21 (écart constaté par l'agent de
 # 0-hl) : sans database_url, LiteLLM n'a ni jetons virtuels, ni budgets, ni

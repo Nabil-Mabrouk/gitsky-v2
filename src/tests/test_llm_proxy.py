@@ -88,6 +88,24 @@ def test_groq_models_use_groq_provider_and_groq_key():
         assert m["litellm_params"]["api_key"] == "os.environ/GROQ_API_KEY"
 
 
+def test_llm_proxy_receives_elevenlabs_key_from_env_only():
+    # Synthèse vocale (round mago, 2026-12-08) : la clé reste dans le .env des
+    # services partagés, jamais dans un projet (« aucune clé de fournisseur
+    # dans l'application »).
+    assert "ELEVENLABS_API_KEY=${ELEVENLABS_API_KEY}" in _env_list(_proxy())
+
+
+def test_elevenlabs_tts_model_routes_to_elevenlabs_with_an_explicit_price():
+    tts = [m for m in _config()["model_list"]
+           if m["litellm_params"]["model"].startswith("elevenlabs/")]
+    assert tts, "au moins un modèle de synthèse vocale ElevenLabs exposé"
+    for m in tts:
+        assert m["litellm_params"]["api_key"] == "os.environ/ELEVENLABS_API_KEY"
+        # Sans tarif, un appel coûterait 0 et le budget du jeton du projet ne
+        # bloquerait jamais la synthèse vocale.
+        assert m.get("model_info", {}).get("input_cost_per_character", 0) > 0, m["model_name"]
+
+
 def test_no_literal_secret_in_config():
     text = CONFIG.read_text(encoding="utf-8")
     for marker in ("sk-", "gsk_", "sk-ant-"):
@@ -98,6 +116,7 @@ def test_env_example_declares_new_secrets_empty():
     lines = ENV_EXAMPLE.read_text(encoding="utf-8").splitlines()
     assert "LITELLM_DB_PASSWORD=" in lines
     assert "GROQ_API_KEY=" in lines
+    assert "ELEVENLABS_API_KEY=" in lines
 
 
 # --- scripts/llm-proxy-keys.sh -----------------------------------------------
