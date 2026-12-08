@@ -91,8 +91,10 @@ def test_groq_models_use_groq_provider_and_groq_key():
 def test_llm_proxy_receives_elevenlabs_key_from_env_only():
     # Synthèse vocale (round mago, 2026-12-08) : la clé reste dans le .env des
     # services partagés, jamais dans un projet (« aucune clé de fournisseur
-    # dans l'application »).
-    assert "ELEVENLABS_API_KEY=${ELEVENLABS_API_KEY}" in _env_list(_proxy())
+    # dans l'application »). Valeur vide par défaut (`:-`) : l'alias est en
+    # sommeil tant qu'aucune clé n'est posée, et Compose ne doit pas avertir
+    # à chaque commande sur les services partagés.
+    assert "ELEVENLABS_API_KEY=${ELEVENLABS_API_KEY:-}" in _env_list(_proxy())
 
 
 def test_elevenlabs_tts_model_routes_to_elevenlabs_with_an_explicit_price():

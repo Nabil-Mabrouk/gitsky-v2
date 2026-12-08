@@ -125,7 +125,7 @@ services:
       # Clé DeepSeek (round politique-ia, 2026-11-21), même règle que Groq.
       - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}
       # Clé ElevenLabs (synthèse vocale, round mago, 2026-12-08), même règle.
-      - ELEVENLABS_API_KEY=${ELEVENLABS_API_KEY}
+      - ELEVENLABS_API_KEY=${ELEVENLABS_API_KEY:-}
       # Base LiteLLM (Chap 18 §4) : jetons virtuels par projet, budgets,
       # /key/info, /spend/logs. Absente jusqu'au 2026-11-21 (écart au livre
       # constaté par l'agent de 0-hl) : sans elle, la seule authentification
