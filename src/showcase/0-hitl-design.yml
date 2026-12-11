@@ -1,0 +1,83 @@
+# Design de la landing du fleet-dashboard de 0-hitl.com (orbital@1).
+# Dérivé de gitsky.yaml, sans la commande de démo locale. Usage : copier update --data-file (guide 04).
+design:
+  style: orbital
+  version: 1
+  effects: enhanced
+  brief: 'GitSky s''adresse aux développeurs et créateurs de produits qui veulent consacrer leur temps
+    au métier plutôt qu''au démarrage technique. Montrer un socle modulaire qui laisse de la liberté.
+    Orbital traduit cette promesse par trois couches qui s''assemblent : infrastructure, identité, produit.
+    Le site est le tableau de bord de la flotte : la preuve est dans les projets en ligne.'
+  content:
+    brand: GitSky
+    eyebrow: LE CHÂSSIS DES IDÉES QUI PRENNENT VIE
+    headline: 'De l’idée
+
+      au premier'
+    accent: lancement.
+    description: Votre prochaine web app mérite mieux qu’un dossier vide. Un socle technique, une identité
+      visuelle et toute la liberté de construire la suite.
+    primary:
+      label: Commencer à créer
+      target: '#start'
+    secondary:
+      label: Explorer le châssis
+      target: '#workflow'
+    scene_labels:
+    - Un socle technique
+    - Une identité singulière
+    - Votre produit
+    chapters:
+    - title: Posez les fondations.
+      description: Authentification, API, base de données et déploiement. Retrouvez les briques essentielles
+        dans un projet qui vous appartient.
+      label: LE SOCLE / CONFIGURABLE
+      lines:
+      - FastAPI + React
+      - Modules à la carte
+      - Docker en développement et en production
+    - title: Donnez-lui du caractère.
+      description: Choisissez une direction artistique et adaptez ses mots, ses couleurs et ses interactions
+        à votre idée.
+      label: LE STYLE / ORBITAL V1
+      lines:
+      - Une composition complète
+      - Une scène Three.js interactive
+      - Un mode statique tout aussi soigné
+    - title: Construisez votre différence.
+      description: Votre agent reçoit les règles du projet, son brief et une skill de design. Le travail
+        commence là où votre produit devient unique.
+      label: LE PROJET / À VOUS
+      lines:
+      - Votre code et vos contenus
+      - Une skill de design incluse
+      - Des points d’extension préservés
+    features:
+    - title: Un départ structuré.
+      description: Les fondations techniques sont déjà reliées. Activez les modules utiles, puis concentrez-vous
+        sur votre logique métier.
+    - title: Une identité à prolonger.
+      description: Un style forme un ensemble cohérent, de la première impression aux détails. Vos contenus
+        et vos ajustements restent à vous.
+    - title: Un agent qui a le contexte.
+      description: Brief, décisions et guide artistique accompagnent le code. Votre agent dispose d’une
+        direction claire pour faire évoluer l’interface.
+    faq:
+    - question: Qu’est-ce que GitSky génère exactement ?
+      answer: Un projet FastAPI et React/Vite avec sa configuration Docker, les modules sélectionnés,
+        une landing et les consignes pour l’agent. Vous ajoutez ensuite les fonctionnalités propres à
+        votre produit.
+    - question: Est-ce que tous les projets se ressemblent ?
+      answer: Non. Le châssis propose plusieurs directions artistiques (Orbital, Folio, Prisme ou la landing
+        classique), et chaque projet ajuste ses contenus, ses couleurs et ses polices. De nouveaux styles
+        s’ajoutent sans réécrire le moteur de landing.
+    - question: La 3D est-elle obligatoire ?
+      answer: Non. Le mode essential garde une composition statique. Le mode enhanced active la scène
+        lorsque le navigateur le permet. La préférence de réduction des animations est respectée.
+    - question: Comment naît un projet ?
+      answer: 'Depuis ce tableau de bord : nom, modules, domaine, dépôt GitHub et style. Le projet est
+        généré, poussé et déployé ; son agent reçoit ensuite le brief et la skill de design.'
+    closing:
+      headline: La prochaine idée, c’est la vôtre.
+      description: Chaque projet de la flotte part de ce socle et prend son propre style.
+    footer: GitSky · Un socle commun. Des idées singulières.
