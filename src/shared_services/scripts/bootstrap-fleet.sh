@@ -117,12 +117,14 @@ if [[ ! -d "$FLEET_DIR" ]]; then
     cd "$MONOREPO_DIR"
     "${VENV_DIR}/bin/python" -c "
 from copier import run_copy
+from pathlib import Path
+import yaml
+config = yaml.safe_load(Path('src/showcase/gitsky.yaml').read_text(encoding='utf-8'))
+config['project'].update({'name': 'fleet-dashboard', 'domain': '${DOMAIN}'})
+config['modules'].update({'admin': True, 'fleet': True})
 run_copy(
     'src/generator', '${FLEET_DIR}',
-    data={
-        'project': {'name': 'fleet-dashboard', 'domain': '${DOMAIN}'},
-        'modules': {'admin': True, 'fleet': True},
-    },
+    data=config,
     defaults=True, unsafe=True, vcs_ref='HEAD',
 )
 "

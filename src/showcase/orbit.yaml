@@ -1,0 +1,57 @@
+project:
+  name: orbit
+  title: Orbit — Faites place aux idées claires
+  description: 'Démonstration du style Orbital : un espace de recherche imaginé pour relier sources, idées et décisions.'
+  domain: orbit.example.com
+modules: {}
+design:
+  style: orbital
+  version: 1
+  effects: enhanced
+  brief: >-
+    Orbit est un produit fictif de démonstration : un espace de recherche pour les
+    équipes créatives. Sa landing doit montrer que le style Orbital s'applique à un
+    produit différent de GitSky sans modifier le moteur. Les modules représentent
+    les sources, les liens et les décisions. Ne pas laisser croire qu'un service de
+    recherche est disponible ; aucun compte ni paiement n'est proposé.
+  content:
+    brand: Orbit
+    notice: Projet exemple GitSky · Concept de produit, sans service de recherche actif.
+    eyebrow: UN ESPACE POUR RELIER VOS IDÉES
+    headline: "Faites place\naux idées"
+    accent: claires.
+    description: Des sources dispersées aux décisions partagées. Imaginez un espace où chaque découverte trouve sa place, et chaque idée son prochain mouvement.
+    primary: {label: Explorer le concept, target: '#workflow'}
+    secondary: {label: Voir les principes, target: '#architecture'}
+    scene_labels: [Vos sources, Les connexions, Une direction]
+    chapters:
+      - title: Rassemblez les signaux.
+        description: Articles, notes et observations se retrouvent dans un espace de travail pensé pour une question de recherche.
+        label: CONCEPT / COLLECTER
+        lines: [Une question commune, Les sources à explorer, Les observations de l’équipe]
+      - title: Faites émerger les liens.
+        description: Rapprochez les idées, comparez les points de vue et donnez une structure à ce qui paraissait dispersé.
+        label: CONCEPT / RELIER
+        lines: [Les thèmes récurrents, Les hypothèses à discuter, Les angles encore inexplorés]
+      - title: Partagez une direction.
+        description: Transformez votre exploration en une synthèse lisible. Gardez les raisons d’une décision aussi accessibles que la décision elle-même.
+        label: CONCEPT / DÉCIDER
+        lines: [Une synthèse collective, Les preuves disponibles, La prochaine question à poser]
+    features:
+      - title: Un espace, une question.
+        description: Le concept part d’un objectif clair. Les informations s’organisent autour de ce que l’équipe cherche réellement à comprendre.
+      - title: Des liens qui éclairent.
+        description: La structure visuelle rend les rapprochements lisibles. Un point de départ pour discuter ensemble, plutôt qu’une conclusion automatique.
+      - title: La mémoire du chemin.
+        description: Les sources et le raisonnement accompagnent la synthèse. Une idée peut être reprise, discutée et enrichie dans son contexte.
+    faq:
+      - question: Puis-je utiliser Orbit pour mes recherches ?
+        answer: Cette page est une démonstration de design générée par GitSky. Les fonctionnalités décrivent un concept ; aucun service de recherche ni espace de stockage n’est actif.
+      - question: Qu’est-ce qui fonctionne dans cette démonstration ?
+        answer: La navigation, les étapes interactives, les questions dépliables et la sculpture 3D. Vous pouvez déployer la structure, la réassembler et suspendre son animation.
+      - question: Puis-je réutiliser cette base pour mon produit ?
+        answer: Oui. Le dossier généré contient le châssis, le manifeste de contenu, le brief et une skill qui guide votre agent. Les points d’extension sont décrits dans AGENTS.md.
+    closing:
+      headline: Chaque idée commence par un lien.
+      description: Explorez les trois étapes du concept, puis ouvrez le projet généré pour imaginer votre propre produit.
+    footer: Orbit · Un concept de démonstration construit avec GitSky.

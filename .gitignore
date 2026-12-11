@@ -26,3 +26,6 @@ Thumbs.db
 
 # Outillage local (config MCP dev, non livrée)
 .vincent/
+
+# Projets de démonstration générés localement (sources dans src/showcase).
+src/generated/

@@ -1,0 +1,59 @@
+project:
+  name: gitsky
+  title: GitSky — De l’idée au premier lancement
+  description: Un châssis web pour construire votre produit sur un socle prêt à évoluer. FastAPI, React, modules et direction artistique.
+  domain: gitsky.example.com
+modules: {}
+design:
+  style: orbital
+  version: 1
+  effects: enhanced
+  brief: >-
+    GitSky s'adresse aux développeurs et créateurs de produits qui veulent consacrer
+    leur temps au métier plutôt qu'au démarrage technique. Montrer un socle modulaire
+    qui laisse de la liberté. Orbital traduit cette promesse par trois couches qui
+    s'assemblent : infrastructure, identité, produit. La preuve est le projet généré,
+    pas une promesse de vitesse chiffrée. CTA vers les instructions locales du dépôt.
+  content:
+    brand: GitSky
+    eyebrow: LE CHÂSSIS DES IDÉES QUI PRENNENT VIE
+    headline: "De l’idée\nau premier"
+    accent: lancement.
+    description: Votre prochaine web app mérite mieux qu’un dossier vide. Un socle technique, une identité visuelle et toute la liberté de construire la suite.
+    primary: {label: Commencer à créer, target: '#start'}
+    secondary: {label: Explorer le châssis, target: '#workflow'}
+    scene_labels: [Un socle technique, Une identité singulière, Votre produit]
+    chapters:
+      - title: Posez les fondations.
+        description: Authentification, API, base de données et déploiement. Retrouvez les briques essentielles dans un projet qui vous appartient.
+        label: LE SOCLE / CONFIGURABLE
+        lines: [FastAPI + React, Modules à la carte, Docker en développement et en production]
+      - title: Donnez-lui du caractère.
+        description: Choisissez une direction artistique et adaptez ses mots, ses couleurs et ses interactions à votre idée.
+        label: LE STYLE / ORBITAL V1
+        lines: [Une composition complète, Une scène Three.js interactive, Un mode statique tout aussi soigné]
+      - title: Construisez votre différence.
+        description: Votre agent reçoit les règles du projet, son brief et une skill de design. Le travail commence là où votre produit devient unique.
+        label: LE PROJET / À VOUS
+        lines: [Votre code et vos contenus, Une skill de design incluse, Des points d’extension préservés]
+    features:
+      - title: Un départ structuré.
+        description: Les fondations techniques sont déjà reliées. Activez les modules utiles, puis concentrez-vous sur votre logique métier.
+      - title: Une identité à prolonger.
+        description: Un style forme un ensemble cohérent, de la première impression aux détails. Vos contenus et vos ajustements restent à vous.
+      - title: Un agent qui a le contexte.
+        description: Brief, décisions et guide artistique accompagnent le code. Votre agent dispose d’une direction claire pour faire évoluer l’interface.
+    faq:
+      - question: Qu’est-ce que GitSky génère exactement ?
+        answer: Un projet FastAPI et React/Vite avec sa configuration Docker, les modules sélectionnés, une landing et les consignes pour l’agent. Vous ajoutez ensuite les fonctionnalités propres à votre produit.
+      - question: Est-ce que tous les projets se ressemblent ?
+        answer: Ce premier jalon propose Orbital, avec des contenus et des surcharges propres à chaque projet. Le catalogue est extensible ; d’autres styles pourront être ajoutés sans réécrire le moteur de landing.
+      - question: La 3D est-elle obligatoire ?
+        answer: Non. Le mode essential garde une composition statique. Le mode enhanced active la scène lorsque le navigateur le permet. La préférence de réduction des animations est respectée.
+      - question: Comment essayer ce premier jalon ?
+        answer: Depuis le dépôt GitSky et son environnement Python installé, exécutez la commande ci-dessous. Le dossier généré contient le projet Orbit, sa landing et sa skill. Les instructions détaillées sont dans src/showcase/README.md.
+    closing:
+      headline: La prochaine idée, c’est la vôtre.
+      description: 'Essayez le projet Orbit. Depuis la racine du dépôt GitSky, dans votre environnement Python configuré :'
+      command: python src/showcase/generate.py --project orbit
+    footer: GitSky · Un socle commun. Des idées singulières.
