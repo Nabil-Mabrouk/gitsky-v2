@@ -29,6 +29,8 @@ Renvoie le catalogue plat (Chap 2), clés courtes sans le préfixe `module_` —
 
 Un seul écran (`/admin/fleet/new`, accessible depuis le bouton « + Nouveau projet » de la grille, Chap 19), pas une suite d'étapes avec barre de progression : nom, cases à cocher pour les modules, domaine optionnel, et un choix GitHub (radio : aucun / créer / lier, avec le champ `owner/repo` qui n'apparaît que pour le lien). À la soumission, un résumé affiche ce qui a réellement été fait — projet généré, dépôt lié, webhook installé ou non, push réussi ou non, premier déploiement déclenché ou non — et les avertissements le cas échéant, jamais un faux « tout est vert » silencieux.
 
+> **Écart assumé (décembre 2026) — choix du style.** L'écran du wizard comporte désormais une étape « style » : une galerie des directions artistiques du catalogue (Chap 24, round directions artistiques), un aperçu rendu avec le nom et la description du projet, et l'ajustement des couleurs et polices permises par le style. Deux routes admin la servent : `GET /api/fleet/design-catalog` (le catalogue du **générateur installé**, jamais une liste recopiée dans l'interface) et `POST /api/fleet/design-preview` (le même assemblage que la création réelle, sans effet de bord). `POST /api/fleet/projects` accepte un champ `design` (style, version, effets, description, apparence) ; sans lui, le projet reçoit le style `legacy`, comme avant.
+
 ## Configuration
 
 | Variable | Rôle | Défaut |
