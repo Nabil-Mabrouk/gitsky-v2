@@ -28,6 +28,20 @@ model_list:
     litellm_params:
       model: openai/gpt-image-2
       api_key: os.environ/OPENAI_API_KEY
+  # OpenAI texte (round terralyo, 2026-12-13) — ID lu sur GET /v1/models
+  # avec la clé du serveur ce jour-là. Tarifs explicites (standard, contexte
+  # <= 272K) lus sur developers.openai.com/api/docs/models/gpt-6.2-sol le même
+  # jour : entrée 2 $, entrée en cache 0,10 $, sortie 10 $ par million de
+  # jetons. Au-delà de 272K jetons d'entrée, OpenAI facture le double : la
+  # dépense comptée est alors un minorant.
+  - model_name: openai-gpt-6.2-sol
+    litellm_params:
+      model: openai/gpt-6.2-sol
+      api_key: os.environ/OPENAI_API_KEY
+    model_info:
+      input_cost_per_token: 0.000002
+      cache_read_input_token_cost: 0.0000001
+      output_cost_per_token: 0.00001
   # Groq (round 0-hl, 2026-11-21) — modèles open-weight rapides, compatibles
   # tools/tool_choice. Alias préfixés groq- : le nom côté projet reste stable
   # même si Groq renomme/retire un modèle (seule cette ligne change). Liste à

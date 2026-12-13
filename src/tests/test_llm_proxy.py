@@ -434,3 +434,16 @@ def test_delete_key_rejects_an_invalid_project_name(tmp_path):
     r = _run(ctx, "delete-key", "../etc")
     assert r.returncode != 0
     assert _read(ctx["args_log"]) == ""
+
+
+def test_openai_text_model_routes_to_openai_with_explicit_costs():
+    # Round terralyo (2026-12-13) : ID lu sur GET /v1/models, tarifs sur la
+    # page du modèle. Sans tarif, la dépense comptée serait 0 et le budget
+    # du jeton ne bloquerait rien.
+    m = next(m for m in _config()["model_list"] if m["model_name"] == "openai-gpt-6.2-sol")
+    assert m["litellm_params"]["model"] == "openai/gpt-6.2-sol"
+    assert m["litellm_params"]["api_key"] == "os.environ/OPENAI_API_KEY"
+    info = m["model_info"]
+    assert info["input_cost_per_token"] == pytest.approx(2e-6)
+    assert info["output_cost_per_token"] == pytest.approx(1e-5)
+    assert 0 < info["cache_read_input_token_cost"] < info["input_cost_per_token"]
