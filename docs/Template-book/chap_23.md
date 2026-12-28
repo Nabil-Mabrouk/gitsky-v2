@@ -1221,6 +1221,15 @@ projets. Un projet muet depuis plus de 5 minutes déclenche l'alerte
 l'incident sur son dashboard matinal et peut consulter les logs live
 sans SSH.
 
+> **Écart assumé (décembre 2026) : un second serveur.** Le cron ne voit
+> que les conteneurs de sa machine. Quand un projet tourne sur un second
+> serveur rattaché au même fleet (Chap 26, même écart), chaque serveur
+> envoie sa propre carte de santé avec son nom (`FLEET_HOST`). Le
+> dashboard ne juge alors que les projets de ce serveur. Sans ce filtre,
+> chaque serveur ferait déclarer muets tous les projets de l'autre. Le
+> serveur principal n'envoie pas de nom, et son comportement ne change
+> pas.
+
 ### Alerte Disque Consolidée
 
 Sur un VPS mutualisé, le remplissage disque peut venir d'un unique projet

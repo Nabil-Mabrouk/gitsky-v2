@@ -61,6 +61,15 @@ GIT_SHA=$(git rev-parse --short HEAD) docker compose up -d --build
 
 Un projet dont le répertoire est introuvable, dont le `git pull` échoue, ou dont le `/health` post-build ne répond pas, journalise un échec via `/api/fleet/maintenance/report` — visible dans l'onglet Maintenance du dashboard (Chap 19) au même titre qu'un échec de sauvegarde. Le curseur avance malgré l'échec : un projet cassé ne doit jamais bloquer indéfiniment les déploiements des projets suivants dans la file.
 
+> **Écart assumé (décembre 2026) : un second serveur rattaché au fleet.** Le chapitre suppose une seule machine : le dashboard et tous les projets sur le même VPS. ai-qube tourne pourtant sur un second serveur. Plutôt que d'y faire tourner un second dashboard, ce serveur est rattaché au fleet du serveur principal.
+>
+> - **Chaque projet porte un `host`.** Vide, il désigne le serveur principal, celui du dashboard : c'est le cas de tous les projets existants. Sinon, c'est le nom du second serveur. `POST /api/fleet/projects/register` accepte `host`. Sans ce champ, la valeur déjà enregistrée ne change pas.
+> - **Les crons de chaque serveur annoncent leur nom** avec `FLEET_HOST` dans `crontab.fleet`, vide sur le principal. `/deploys/pending?host=…` et `/lifecycle/pending?host=…` ne renvoient que les projets de ce serveur. `/projects/health-sweep` ne juge que ces projets (Chap 23, même écart).
+> - **Le serveur principal garde les projets absents du registre.** Un push sur un projet inconnu y produit toujours « répertoire introuvable », jamais un silence.
+> - **Alternative écartée : ignorer les répertoires absents.** Elle corrige les déploiements mais pas la santé. Surtout, un vrai répertoire manquant sur le principal ne serait plus signalé.
+>
+> Hors périmètre, assumé : le wizard (Chap 27) crée toujours les projets sur le serveur principal, parce que le générateur y tourne. Un second serveur n'accueille que des projets déplacés à la main. Leurs `copier update`, leurs clés du proxy LLM et leurs sauvegardes hors site se font sur ce serveur.
+
 ## Configuration
 
 Variables d'environnement du backend (`.env` du fleet dashboard) :
@@ -82,6 +91,7 @@ Variables du poller (`crontab.fleet`, en plus de `FLEET_URL`/`FLEET_REGISTER_TOK
 | `PROJECTS_DIR` | Racine des projets déployés sur le VPS | `/opt/gitsky/projects` |
 | `STATE_FILE` | Curseur local du poller | `/var/lib/gitsky/deploy-on-push.state` |
 | `RUN_COPIER_UPDATE` | `1` pour lancer `copier update --trust` avant le build | désactivé |
+| `FLEET_HOST` | Nom de ce serveur s'il n'est pas le principal : le dashboard ne lui renvoie que ses projets | vide (serveur principal) |
 
 ## Ce qui Manque Encore
 

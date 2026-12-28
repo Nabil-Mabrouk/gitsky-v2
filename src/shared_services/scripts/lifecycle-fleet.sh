@@ -24,6 +24,8 @@
 #   FLEET_REGISTER_TOKEN  — jeton machine-à-machine (X-Fleet-Token), même que
 #                           deploy-on-push.sh / fleet-health.sh
 # Env optionnel :
+#   FLEET_HOST   — nom de CE serveur s'il n'est pas le principal (vide sinon) :
+#                  le dashboard ne renvoie que ses projets.
 #   PROJECTS_DIR — racine des projets déployés (défaut /opt/gitsky/projects)
 #   STATE_FILE   — curseur local (défaut /var/lib/gitsky/lifecycle-fleet.state)
 # =============================================================================
@@ -32,6 +34,14 @@ set -euo pipefail
 
 FLEET_URL="${FLEET_URL:?FLEET_URL requis}"
 FLEET_REGISTER_TOKEN="${FLEET_REGISTER_TOKEN:?FLEET_REGISTER_TOKEN requis}"
+# Second serveur rattaché au fleet (écart au livre, Chap 26) : son nom, vide
+# sur le serveur principal. Slug uniquement : il part tel quel dans une URL.
+FLEET_HOST="${FLEET_HOST:-}"
+if [[ ! "$FLEET_HOST" =~ ^([a-z0-9][a-z0-9-]{0,62})?$ ]]; then
+    echo "FLEET_HOST invalide (slug attendu) : ${FLEET_HOST}" >&2
+    exit 2
+fi
+HOST_QUERY="${FLEET_HOST:+&host=${FLEET_HOST}}"
 PROJECTS_DIR="${PROJECTS_DIR:-/opt/gitsky/projects}"
 STATE_FILE="${STATE_FILE:-/var/lib/gitsky/lifecycle-fleet.state}"
 
@@ -117,7 +127,7 @@ apply_one() {
     esac
 }
 
-PENDING=$(curl -fsS "${FLEET_URL}/api/fleet/lifecycle/pending?since_id=${LAST_ID}" \
+PENDING=$(curl -fsS "${FLEET_URL}/api/fleet/lifecycle/pending?since_id=${LAST_ID}${HOST_QUERY}" \
     -H "X-Fleet-Token: ${FLEET_REGISTER_TOKEN}")
 
 if [[ -z "$PENDING" ]]; then

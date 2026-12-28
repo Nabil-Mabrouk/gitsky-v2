@@ -16,12 +16,21 @@
 #                           ce n'est PAS un JWT admin, health-sweep est un
 #                           script non-interactif, pas une session opérateur.
 #   STATE_FILE            — fichier d'état (défaut : /var/lib/gitsky/fleet-health.state)
+#   FLEET_HOST            — nom de CE serveur s'il n'est pas le principal (vide
+#                           sinon) : le dashboard ne juge que ses projets.
 # =============================================================================
 
 set -euo pipefail
 
 FLEET_URL="${FLEET_URL:?FLEET_URL requis}"
 FLEET_REGISTER_TOKEN="${FLEET_REGISTER_TOKEN:?FLEET_REGISTER_TOKEN requis}"
+# Second serveur rattaché au fleet (écart au livre, Chap 26) : son nom, vide
+# sur le serveur principal. Slug uniquement : il part tel quel dans le JSON.
+FLEET_HOST="${FLEET_HOST:-}"
+if [[ ! "$FLEET_HOST" =~ ^([a-z0-9][a-z0-9-]{0,62})?$ ]]; then
+    echo "FLEET_HOST invalide (slug attendu) : ${FLEET_HOST}" >&2
+    exit 2
+fi
 STATE_FILE="${STATE_FILE:-/var/lib/gitsky/fleet-health.state}"
 mkdir -p "$(dirname "$STATE_FILE")"
 touch "$STATE_FILE"
@@ -62,6 +71,9 @@ while IFS='=' read -r project ts; do
 done < "$STATE_FILE"
 
 payload="{\"last_success\":{${entries}},\"now\":\"${NOW}\"}"
+# Second serveur : le dashboard ne juge que SES projets (les autres serveurs
+# ne lui envoient pas les leurs). Serveur principal : payload inchangé.
+[[ -n "$FLEET_HOST" ]] && payload="{\"last_success\":{${entries}},\"now\":\"${NOW}\",\"host\":\"${FLEET_HOST}\"}"
 
 curl -fsS -X POST "${FLEET_URL}/api/fleet/projects/health-sweep" \
     -H "X-Fleet-Token: ${FLEET_REGISTER_TOKEN}" \

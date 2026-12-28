@@ -1446,3 +1446,89 @@ def test_lifecycle_processes_multiple_pending_actions_and_advances_cursor(tmp_pa
     assert state.read_text().strip() == "8"
     calls = curl_log.read_text()
     assert calls.count('"status":"success"') == 2
+
+
+# --- second serveur rattaché au fleet (FLEET_HOST, écart au livre Chap 26) ---
+#
+# Les crons d'un second serveur annoncent leur nom au dashboard : il ne leur
+# renvoie que leurs projets (déploiements, cycle de vie) et ne juge que leurs
+# projets dans la carte de santé. Vide (serveur principal) : URL et payload
+# strictement identiques à avant l'écart.
+
+
+def test_deploy_asks_only_for_its_host_projects(tmp_path):
+    fakebin = tmp_path / "bin"; fakebin.mkdir()
+    curl_log = tmp_path / "curl_calls.log"
+    _fake_curl_deploy(fakebin, curl_log, pending="")
+    _fake_flock(fakebin)
+    r = _run("deploy-on-push.sh", fakebin, tmp_path,
+              FLEET_URL="https://api.example.com", FLEET_REGISTER_TOKEN="tok",
+              FLEET_HOST="serveur2", STATE_FILE=(tmp_path / "s").as_posix())
+    assert r.returncode == 0, r.stderr
+    assert "/api/fleet/deploys/pending?since_id=0&host=serveur2" in curl_log.read_text()
+
+
+def test_deploy_main_server_url_unchanged_without_fleet_host(tmp_path):
+    fakebin = tmp_path / "bin"; fakebin.mkdir()
+    curl_log = tmp_path / "curl_calls.log"
+    _fake_curl_deploy(fakebin, curl_log, pending="")
+    _fake_flock(fakebin)
+    r = _run("deploy-on-push.sh", fakebin, tmp_path,
+              FLEET_URL="https://api.example.com", FLEET_REGISTER_TOKEN="tok",
+              STATE_FILE=(tmp_path / "s").as_posix())
+    assert r.returncode == 0, r.stderr
+    calls = curl_log.read_text()
+    assert "/api/fleet/deploys/pending?since_id=0 " in calls
+    assert "host=" not in calls
+
+
+def test_lifecycle_asks_only_for_its_host_projects(tmp_path):
+    fakebin = tmp_path / "bin"; fakebin.mkdir()
+    curl_log = tmp_path / "curl_calls.log"
+    _fake_curl_lifecycle(fakebin, curl_log, pending="")
+    _fake_docker_lifecycle(fakebin)
+    r = _run("lifecycle-fleet.sh", fakebin, tmp_path,
+              FLEET_URL="https://api.example.com", FLEET_REGISTER_TOKEN="tok",
+              FLEET_HOST="serveur2", STATE_FILE=(tmp_path / "s").as_posix())
+    assert r.returncode == 0, r.stderr
+    assert "/api/fleet/lifecycle/pending?since_id=0&host=serveur2" in curl_log.read_text()
+
+
+def test_fleet_health_sends_its_host(tmp_path):
+    fakebin = tmp_path / "bin"; fakebin.mkdir()
+    curl_log = tmp_path / "curl_calls.log"
+    _fake_docker_health(fakebin, probe_ok=True)
+    _fake_curl(fakebin, curl_log)
+    r = _run("fleet-health.sh", fakebin, tmp_path,
+              FLEET_URL="https://api.example.com", FLEET_REGISTER_TOKEN="tok",
+              FLEET_HOST="serveur2", STATE_FILE=(tmp_path / "s").as_posix())
+    assert r.returncode == 0, r.stderr
+    assert '"host":"serveur2"' in curl_log.read_text()
+
+
+def test_fleet_health_payload_unchanged_without_fleet_host(tmp_path):
+    fakebin = tmp_path / "bin"; fakebin.mkdir()
+    curl_log = tmp_path / "curl_calls.log"
+    _fake_docker_health(fakebin, probe_ok=True)
+    _fake_curl(fakebin, curl_log)
+    r = _run("fleet-health.sh", fakebin, tmp_path,
+              FLEET_URL="https://api.example.com", FLEET_REGISTER_TOKEN="tok",
+              STATE_FILE=(tmp_path / "s").as_posix())
+    assert r.returncode == 0, r.stderr
+    assert '"host"' not in curl_log.read_text()
+
+
+@pytest.mark.parametrize("script", ["deploy-on-push.sh", "lifecycle-fleet.sh", "fleet-health.sh"])
+def test_scripts_refuse_invalid_fleet_host(tmp_path, script):
+    # Le nom part tel quel dans une URL et un JSON : un nom hors slug doit
+    # arrêter le script avant tout appel, jamais être envoyé.
+    fakebin = tmp_path / "bin"; fakebin.mkdir()
+    curl_log = tmp_path / "curl_calls.log"
+    _fake_curl(fakebin, curl_log)
+    _fake_flock(fakebin)
+    _fake_docker_health(fakebin)
+    r = _run(script, fakebin, tmp_path,
+              FLEET_URL="https://api.example.com", FLEET_REGISTER_TOKEN="tok",
+              FLEET_HOST='x"&y', STATE_FILE=(tmp_path / "s").as_posix())
+    assert r.returncode != 0
+    assert not curl_log.exists()

@@ -14,6 +14,11 @@ SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 MAILTO=""
 
+# Vide sur le serveur principal (celui du dashboard). Sur un second serveur
+# rattaché au même fleet : son nom (ex. serveur2), le même que le `host` de
+# ses projets dans le dashboard (écart au livre, Chap 26).
+FLEET_HOST=
+
 # cron ne charge aucun .env — fleet-health.sh a besoin de ces deux variables
 # pour poster vers /projects/health-sweep (même token machine-à-machine que
 # le générateur utilise pour /projects/register, Chap 19). A REMPLIR avant
